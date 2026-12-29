@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RenderWareCorpusTester/RenderWareCorpusTester.csproj" />
+  <Project Path="RenderWareFile/RenderWareFile.csproj" />
+</Solution>
