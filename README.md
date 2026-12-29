@@ -1,11 +1,11 @@
-RenderWareFile is a library for working with RenderWare binary files.
+RenderWareFile is a library for reading, editing, and writing RenderWare binary files. It supports sections such as worlds, atomics, clumps, geometry, materials, and texture dictionaries, as well as native data (GameCube and PlayStation 2) and common plugins.
 
 ### Corpus tester
 
 Run the corpus tester with a single file or a directory. Directories are searched recursively, every file is tested.
 
 ```powershell
-dotnet run --project RenderWareCorpusTester\RenderWareCorpusTester.csproj -- "D:\Projects\RenderWareDump\gc\bfbb" --log "D:\Projects\renderware-report.txt"
+dotnet run --project RenderWareCorpusTester\RenderWareCorpusTester.csproj -- "path\to\corpus" --log "renderware-report.txt"
 ```
 
 Omit `--log` to create a timestamped report in the current directory.
