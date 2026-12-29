@@ -11,6 +11,23 @@ public class AtomicSectorStruct_0001 : RWSection
     public int unused { get; set; }
 
     public Vertex3[] vertexArray { get; set; }
+    // RenderWare stores three signed bytes and one padding byte per world normal.
+    public byte[] packedNormals { get; set; } = [];
+
+    public static byte[] PackNormals(Vertex3[] normals)
+    {
+        static byte Pack(float value) => unchecked((byte)(sbyte)MathF.Round(Math.Clamp(value, -1f, 1f) * 127f));
+
+        byte[] result = new byte[4 * normals.Length];
+        for (int i = 0; i < normals.Length; i++)
+        {
+            result[4 * i] = Pack(normals[i].X);
+            result[4 * i + 1] = Pack(normals[i].Y);
+            result[4 * i + 2] = Pack(normals[i].Z);
+        }
+        return result;
+    }
+
     public Color[] colorArray { get; set; }
     public Vertex2[] uvArray { get; set; }
     public Triangle[] triangleArray { get; set; }
@@ -18,7 +35,6 @@ public class AtomicSectorStruct_0001 : RWSection
     public bool isNativeData { get; internal set; } = false;
     private bool? collisionLayout;
     private bool? shadowLayout;
-    private byte[] precedingColors;
     private byte[] precedingTriangles;
 
     public AtomicSectorStruct_0001() { }
@@ -70,7 +86,7 @@ public class AtomicSectorStruct_0001 : RWSection
             if (sectionSize - supposedTotalSectionLenght == numVertices * 4) twoVcolorArrays = true;
             else if (sectionSize - supposedTotalSectionLenght == numVertices * 12) twoVcolorArrays = true;
 
-            if (twoVcolorArrays) precedingColors = binaryReader.ReadBytes(4 * numVertices);
+            if (twoVcolorArrays) packedNormals = binaryReader.ReadBytes(4 * numVertices);
 
             colorArray = new Color[numVertices];
             for (int i = 0; i < numVertices; i++)
@@ -154,8 +170,9 @@ public class AtomicSectorStruct_0001 : RWSection
 
         if (!(collisionLayout ?? ReadFileMethods.isCollision))
         {
-            if (precedingColors != null)
-                listBytes.AddRange(precedingColors);
+            if (packedNormals.Length != 0 && packedNormals.Length != 4 * numVertices)
+                throw new InvalidDataException("BSP normal count must match the vertex count.");
+            listBytes.AddRange(packedNormals);
             for (int i = 0; i < colorArray.Length; i++)
             {
                 listBytes.Add(colorArray[i].R);
