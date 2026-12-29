@@ -15,6 +15,23 @@ namespace RenderWareFile.Sections
         public int unused { get; set; }
 
         public Vertex3[] vertexArray { get; set; }
+        // RenderWare stores three signed bytes and one padding byte per world normal.
+        public byte[] packedNormals { get; set; } = [];
+
+        public static byte[] PackNormals(Vertex3[] normals)
+        {
+            static byte Pack(float value) => unchecked((byte)(sbyte)MathF.Round(Math.Clamp(value, -1f, 1f) * 127f));
+
+            byte[] result = new byte[4 * normals.Length];
+            for (int i = 0; i < normals.Length; i++)
+            {
+                result[4 * i] = Pack(normals[i].X);
+                result[4 * i + 1] = Pack(normals[i].Y);
+                result[4 * i + 2] = Pack(normals[i].Z);
+            }
+            return result;
+        }
+
         public Color[] colorArray { get; set; }
         public Vertex2[] uvArray { get; set; }
         public Triangle[] triangleArray { get; set; }
@@ -59,13 +76,10 @@ namespace RenderWareFile.Sections
 
             if (!ReadFileMethods.isCollision)
             {
-                int supposedTotalSectionLenght = (11 * 4) + (12 + 4 + 8) * numVertices + 8 * numTriangles;
-                bool twoVcolorArrays = false;
-
-                if (sectionSize - supposedTotalSectionLenght == numVertices * 4) twoVcolorArrays = true;
-                else if (sectionSize - supposedTotalSectionLenght == numVertices * 12) twoVcolorArrays = true;
-
-                if (twoVcolorArrays) binaryReader.BaseStream.Position += 4 * numVertices;
+                // Preserve the optional packed normals preceding colors, including their padding.
+                int extraBytes = sectionSize - (44 + 24 * numVertices + 8 * numTriangles);
+                if (extraBytes == 4 * numVertices || extraBytes == 12 * numVertices)
+                    packedNormals = binaryReader.ReadBytes(4 * numVertices);
 
                 colorArray = new Color[numVertices];
                 for (int i = 0; i < numVertices; i++)
@@ -75,11 +89,6 @@ namespace RenderWareFile.Sections
                     colorArray[i].B = binaryReader.ReadByte();
                     colorArray[i].A = binaryReader.ReadByte();
                 }
-
-                if (twoVcolorArrays)
-                    binaryReader.BaseStream.Position = startSectionPosition + 11 * 4 + 20 * numVertices;
-                else
-                    binaryReader.BaseStream.Position = startSectionPosition + 11 * 4 + 16 * numVertices;
 
                 uvArray = new Vertex2[numVertices];
                 for (int i = 0; i < numVertices; i++)
@@ -144,6 +153,10 @@ namespace RenderWareFile.Sections
 
             if (!ReadFileMethods.isCollision)
             {
+                if (packedNormals.Length != 0 && packedNormals.Length != 4 * numVertices)
+                    throw new InvalidDataException("BSP normal count must match the vertex count.");
+                listBytes.AddRange(packedNormals);
+
                 for (int i = 0; i < colorArray.Length; i++)
                 {
                     listBytes.Add(colorArray[i].R);
