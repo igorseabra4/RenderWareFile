@@ -16,6 +16,7 @@ namespace RenderWareFile.Sections
         }
 
         public string stringString { get; private set; }
+        private byte[] padding;
 
         public String_0002(BinaryReader binaryReader)
         {
@@ -26,8 +27,7 @@ namespace RenderWareFile.Sections
             long startSectionPosition = binaryReader.BaseStream.Position;
 
             stringString = Shared.ReadFromZeroTerminatedString(binaryReader);
-
-            binaryReader.BaseStream.Position = startSectionPosition + sectionSize;
+            padding = binaryReader.ReadBytes(checked((int)(startSectionPosition + sectionSize - binaryReader.BaseStream.Position)));
         }
 
         public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
@@ -36,6 +36,13 @@ namespace RenderWareFile.Sections
 
             foreach (char i in stringString)
                 listBytes.Add((byte)i);
+
+            if (padding != null)
+            {
+                listBytes.Add(0);
+                listBytes.AddRange(padding);
+                return;
+            }
 
             if (stringString.Length % 4 == 0)
                 listBytes.AddRange(new byte[] { 0, 0, 0, 0 });
