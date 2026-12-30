@@ -57,15 +57,15 @@ public class Clump_0010 : RWSection
     protected override int GetSectionSize(int payloadSize) =>
         payloadSize - sizeDiscrepancy;
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Clump;
 
-        listBytes.AddRange(clumpStruct.GetBytes(fileVersion));
-        listBytes.AddRange(frameList.GetBytes(fileVersion));
-        listBytes.AddRange(geometryList.GetBytes(fileVersion));
+        clumpStruct.Write(writer, fileVersion);
+        frameList.Write(writer, fileVersion);
+        geometryList.Write(writer, fileVersion);
         for (int i = 0; i < atomicList.Length; i++)
-            listBytes.AddRange(atomicList[i].GetBytes(fileVersion));
-        listBytes.AddRange(clumpExtension.GetBytes(fileVersion));
+            atomicList[i].Write(writer, fileVersion);
+        clumpExtension.Write(writer, fileVersion);
     }
 }

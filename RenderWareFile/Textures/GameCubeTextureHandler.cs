@@ -132,30 +132,30 @@ internal class GameCubeTextureHandler : TexturePlatformHandler
             texture.mipMaps[i] = new MipMapEntry(mipSizes[i], reader.ReadBytes(mipSizes[i]));
     }
 
-    public override void Write(TextureNativeStruct_0001 texture, List<byte> listBytes)
+    public override void Write(TextureNativeStruct_0001 texture, BinaryWriter writer)
     {
-        listBytes.AddRange(BitConverter.GetBytes(texture.maxAniso).Reverse());
-        listBytes.AddRange(BitConverter.GetBytes(texture.biasClamp).Reverse());
-        listBytes.AddRange(BitConverter.GetBytes(texture.edgeLod).Reverse());
-        listBytes.AddRange(BitConverter.GetBytes(texture.lodBias).Reverse());
+        writer.Write(Shared.Switch(texture.maxAniso));
+        writer.Write(Shared.Switch(texture.biasClamp));
+        writer.Write(Shared.Switch(texture.edgeLod));
+        writer.Write(Shared.Switch(texture.lodBias));
 
-        listBytes.AddRange(TextureString.Encode(texture.textureName, texture.textureNameRaw, 0));
-        listBytes.AddRange(TextureString.Encode(texture.alphaName, texture.alphaNameRaw, 0xDD));
+        writer.Write(TextureString.Encode(texture.textureName, texture.textureNameRaw, 0));
+        writer.Write(TextureString.Encode(texture.alphaName, texture.alphaNameRaw, 0xDD));
 
-        listBytes.AddRange(BitConverter.GetBytes((int)texture.rasterFormatFlags).Reverse());
-        listBytes.AddRange(BitConverter.GetBytes(texture.width).Reverse());
-        listBytes.AddRange(BitConverter.GetBytes(texture.height).Reverse());
-        listBytes.Add(texture.bitDepth);
-        listBytes.Add(texture.mipMapCount);
-        listBytes.Add(texture.type);
-        listBytes.Add(texture.compression);
+        writer.Write(Shared.Switch((int)texture.rasterFormatFlags));
+        writer.Write(Shared.Switch(texture.width));
+        writer.Write(Shared.Switch(texture.height));
+        writer.Write(texture.bitDepth);
+        writer.Write(texture.mipMapCount);
+        writer.Write(texture.type);
+        writer.Write(texture.compression);
 
-        listBytes.AddRange(BitConverter.GetBytes(texture.unknownGameCube).Reverse());
+        writer.Write(Shared.Switch(texture.unknownGameCube));
         if (texture.gameCubePalette != null)
-            listBytes.AddRange(texture.gameCubePalette);
+            writer.Write(texture.gameCubePalette);
 
-        listBytes.AddRange(BitConverter.GetBytes(texture.mipMaps.Sum(m => m.dataSize)).Reverse());
+        writer.Write(Shared.Switch(texture.mipMaps.Sum(m => m.dataSize)));
         foreach (MipMapEntry mip in texture.mipMaps)
-            listBytes.AddRange(mip.data);
+            writer.Write(mip.data);
     }
 }

@@ -15,9 +15,9 @@ public class NativeDataPLG_0510 : RWSection
         nativeDataStruct = new NativeDataStruct_0001(binaryReader, sectionSize - 12);
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.NativeDataPLG;
-        listBytes.AddRange(nativeDataStruct.GetBytes(fileVersion));
+        nativeDataStruct.Write(writer, fileVersion);
     }
 }

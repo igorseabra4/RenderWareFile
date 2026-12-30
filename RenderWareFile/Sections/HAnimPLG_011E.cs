@@ -49,23 +49,23 @@ public class HAnimPLG_011E : RWSection
         binaryReader.BaseStream.Position = endPosition;
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.HAnimPLG;
 
-        listBytes.AddRange(BitConverter.GetBytes(hAnimVersion));
-        listBytes.AddRange(BitConverter.GetBytes(nodeId));
-        listBytes.AddRange(BitConverter.GetBytes((uint)nodes.Length));
+        writer.Write(hAnimVersion);
+        writer.Write(nodeId);
+        writer.Write((uint)nodes.Length);
 
         if (nodes.Length > 0)
         {
-            listBytes.AddRange(BitConverter.GetBytes((uint)hierarchyFlags));
-            listBytes.AddRange(BitConverter.GetBytes(keyFrameSize));
+            writer.Write((uint)hierarchyFlags);
+            writer.Write(keyFrameSize);
             foreach (HAnimNode node in nodes)
             {
-                listBytes.AddRange(BitConverter.GetBytes(node.nodeId));
-                listBytes.AddRange(BitConverter.GetBytes(node.nodeIndex));
-                listBytes.AddRange(BitConverter.GetBytes((int)node.flags));
+                writer.Write(node.nodeId);
+                writer.Write(node.nodeIndex);
+                writer.Write((int)node.flags);
             }
         }
     }

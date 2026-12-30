@@ -44,20 +44,22 @@ public static class ReadFileMethods
         return renderWareFile.ToArray();
     }
 
-    public static byte[] ExportRenderWareFile(RWSection RWFile, RWVersion version)
+    public static byte[] ExportRenderWareFile(RWSection RWFile, RWVersion? version = null)
     {
-        List<byte> list = new List<byte>();
-        list.AddRange(RWFile.GetBytes(version.Write()));
-
-        return list.ToArray();
+        return ExportRenderWareFile([RWFile], version);
     }
 
-    public static byte[] ExportRenderWareFile(RWSection[] RWFile, RWVersion version)
+    public static byte[] ExportRenderWareFile(RWSection[] RWFile, RWVersion? version = null)
     {
-        List<byte> list = new List<byte>();
-        foreach (RWSection i in RWFile)
-            list.AddRange(i.GetBytes(version.Write()));
+        return ExportRenderWareFileCore(RWFile, version);
+    }
 
-        return list.ToArray();
+    private static byte[] ExportRenderWareFileCore(RWSection[] RWFile, RWVersion? version = null)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        foreach (RWSection i in RWFile)
+            i.Write(writer, version ?? i.renderWareVersion);
+        return stream.ToArray();
     }
 }

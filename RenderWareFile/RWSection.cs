@@ -1,4 +1,4 @@
-﻿namespace RenderWareFile;
+﻿namespace RenderWareFile.Sections;
 
 public abstract class RWSection
 {
@@ -8,22 +8,30 @@ public abstract class RWSection
 
     public byte[] GetBytes(int fileVersion)
     {
-        List<byte> listBytes = new List<byte>();
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        Write(writer, fileVersion);
+        return stream.ToArray();
+    }
 
-        SetListBytes(fileVersion, ref listBytes);
-
-        sectionSize = GetSectionSize(listBytes.Count);
-
+    public void Write(BinaryWriter writer, RWVersion fileVersion)
+    {
+        long start = writer.BaseStream.Position;
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(fileVersion.Write());
+        long payloadStart = writer.BaseStream.Position;
+        WriteData(writer, fileVersion);
+        long end = writer.BaseStream.Position;
+        sectionSize = GetSectionSize(checked((int)(end - payloadStart)));
         renderWareVersion = fileVersion;
-
-        listBytes.InsertRange(0, BitConverter.GetBytes(renderWareVersion.Write()));
-        listBytes.InsertRange(0, BitConverter.GetBytes(sectionSize));
-        listBytes.InsertRange(0, BitConverter.GetBytes((int)sectionIdentifier));
-
-        return listBytes.ToArray();
+        writer.BaseStream.Position = start;
+        writer.Write((int)sectionIdentifier);
+        writer.Write(sectionSize);
+        writer.BaseStream.Position = end;
     }
 
     protected virtual int GetSectionSize(int payloadSize) => payloadSize;
 
-    public abstract void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes);
+    public abstract void WriteData(BinaryWriter writer, RWVersion fileVersion);
 }

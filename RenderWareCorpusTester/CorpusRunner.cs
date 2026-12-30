@@ -71,13 +71,7 @@ public static class CorpusRunner
 
             try
             {
-                using var output = new MemoryStream();
-                foreach (RWSection section in sections)
-                {
-                    byte[] data = ReadFileMethods.ExportRenderWareFile(section, section.renderWareVersion);
-                    output.Write(data);
-                }
-                byte[] rewritten = output.ToArray();
+                byte[] rewritten = ReadFileMethods.ExportRenderWareFile(sections);
                 summary.Rewritten++;
                 if (original.AsSpan().SequenceEqual(rewritten))
                 {

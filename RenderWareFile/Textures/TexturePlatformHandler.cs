@@ -12,13 +12,13 @@ internal abstract class TexturePlatformHandler
     public virtual bool ValidatesSectionSize => true;
 
     public abstract void Read(BinaryReader reader, TextureNativeStruct_0001 texture);
-    public abstract void Write(TextureNativeStruct_0001 texture, List<byte> listBytes);
+    public abstract void Write(TextureNativeStruct_0001 texture, BinaryWriter writer);
 
     /// <summary>Reads sections that follow the struct inside the texture native section (before the extension).</summary>
     public virtual void ReadTrailingSections(BinaryReader reader, TextureNative_0015 native) { }
 
     /// <summary>Writes sections that follow the struct inside the texture native section (before the extension).</summary>
-    public virtual void WriteTrailingSections(TextureNative_0015 native, RWVersion fileVersion, List<byte> listBytes) { }
+    public virtual void WriteTrailingSections(TextureNative_0015 native, RWVersion fileVersion, BinaryWriter writer) { }
 
     public static TexturePlatformHandler Get(TexturePlatformID platform)
     {

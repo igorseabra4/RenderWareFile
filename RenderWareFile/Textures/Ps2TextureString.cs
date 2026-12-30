@@ -23,20 +23,21 @@ internal class Ps2TextureString : String_0002
             originalData = original.originalData;
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.String;
+        long start = writer.BaseStream.Position;
 
         if (originalData != null)
         {
-            listBytes.AddRange(originalData);
+            writer.Write(originalData);
             return;
         }
         foreach (char i in stringString)
-            listBytes.Add((byte)i);
+            writer.Write((byte)i);
 
-        listBytes.Add(0);
-        while (listBytes.Count % 4 != 0)
-            listBytes.Add(0xDD);
+        writer.Write((byte)0);
+        while ((writer.BaseStream.Position - start) % 4 != 0)
+            writer.Write((byte)0xDD);
     }
 }

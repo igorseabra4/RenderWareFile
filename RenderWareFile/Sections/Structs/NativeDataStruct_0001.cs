@@ -56,18 +56,18 @@ public class NativeDataStruct_0001 : RWSection
         return payloadSize;
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Struct;
-        listBytes.AddRange(BitConverter.GetBytes((int)nativeDataType));
+        writer.Write((int)nativeDataType);
 
         switch (nativeDataType)
         {
             case NativeDataType.GameCube:
-                listBytes.AddRange(nativeData.GetBytes());
+                nativeData.Write(writer);
                 break;
             case NativeDataType.PS2:
-                listBytes.AddRange(nativeDataPs2.GetBytes());
+                nativeDataPs2.Write(writer);
                 break;
             default:
                 throw new NotSupportedException($"Unsupported native geometry platform: {nativeDataType}.");

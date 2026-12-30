@@ -1,24 +1,20 @@
-﻿using System.Collections.Generic;
-using System.IO;
+﻿namespace RenderWareFile.Sections;
 
-namespace RenderWareFile
+public class GenericSection : RWSection
 {
-    public class GenericSection : RWSection
+    public byte[] data { get; set; }
+
+    public GenericSection(BinaryReader binaryReader, Section section)
     {
-        public byte[] data { get; set; }
+        sectionIdentifier = section;
+        sectionSize = binaryReader.ReadInt32();
+        renderWareVersion = (RWVersion)binaryReader.ReadInt32();
 
-        public GenericSection(BinaryReader binaryReader, Section section)
-        {
-            sectionIdentifier = section;
-            sectionSize = binaryReader.ReadInt32();
-            renderWareVersion = (RWVersion)binaryReader.ReadInt32();
+        data = binaryReader.ReadBytes(sectionSize);
+    }
 
-            data = binaryReader.ReadBytes(sectionSize);
-        }
-
-        public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
-        {
-            listBytes.AddRange(data);
-        }
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
+    {
+        writer.Write(data);
     }
 }

@@ -51,41 +51,41 @@ internal class D3DTextureHandler : TexturePlatformHandler
         }
     }
 
-    public override void Write(TextureNativeStruct_0001 texture, List<byte> listBytes)
+    public override void Write(TextureNativeStruct_0001 texture, BinaryWriter writer)
     {
-        listBytes.AddRange(TextureString.Encode(texture.textureName, texture.textureNameRaw, 0));
-        listBytes.AddRange(TextureString.Encode(texture.alphaName, texture.alphaNameRaw, 0));
+        writer.Write(TextureString.Encode(texture.textureName, texture.textureNameRaw, 0));
+        writer.Write(TextureString.Encode(texture.alphaName, texture.alphaNameRaw, 0));
 
-        listBytes.AddRange(BitConverter.GetBytes((uint)texture.rasterFormatFlags));
-        listBytes.AddRange(BitConverter.GetBytes(
+        writer.Write((uint)texture.rasterFormatFlags);
+        writer.Write(
             texture.platformType == TexturePlatformID.PCD3D9 && texture.d3dFormat != 0 ? texture.d3dFormat :
             texture.platformType != TexturePlatformID.PCD3D9 &&
             texture.originalD3DFormat == texture.d3dFormat &&
             texture.hasAlpha == (texture.d3dFormat != 0) ? texture.d3dFormat :
-            texture.hasAlpha ? 1u : 0u));
-        listBytes.AddRange(BitConverter.GetBytes(texture.width));
-        listBytes.AddRange(BitConverter.GetBytes(texture.height));
+            texture.hasAlpha ? 1u : 0u);
+        writer.Write(texture.width);
+        writer.Write(texture.height);
 
-        listBytes.Add(texture.bitDepth);
-        listBytes.Add(texture.mipMapCount);
-        listBytes.Add(texture.type);
-        listBytes.Add(texture.compression);
+        writer.Write(texture.bitDepth);
+        writer.Write(texture.mipMapCount);
+        writer.Write(texture.type);
+        writer.Write(texture.compression);
 
-        WriteExtraHeader(texture, listBytes);
+        WriteExtraHeader(texture, writer);
 
         if (texture.palette != null)
             foreach (Color c in texture.palette)
             {
-                listBytes.Add(texture.platformType == TexturePlatformID.Xbox ? c.B : c.R);
-                listBytes.Add(c.G);
-                listBytes.Add(texture.platformType == TexturePlatformID.Xbox ? c.R : c.B);
-                listBytes.Add(c.A);
+                writer.Write(texture.platformType == TexturePlatformID.Xbox ? c.B : c.R);
+                writer.Write(c.G);
+                writer.Write(texture.platformType == TexturePlatformID.Xbox ? c.R : c.B);
+                writer.Write(c.A);
             }
 
         foreach (MipMapEntry mip in texture.mipMaps)
         {
-            WriteMipDataSize(mip, listBytes);
-            listBytes.AddRange(mip.data);
+            WriteMipDataSize(mip, writer);
+            writer.Write(mip.data);
         }
     }
 
@@ -94,8 +94,8 @@ internal class D3DTextureHandler : TexturePlatformHandler
     protected virtual int ReadMipDataSize(BinaryReader reader, TextureNativeStruct_0001 texture, int passedSize) =>
         reader.ReadInt32();
 
-    protected virtual void WriteExtraHeader(TextureNativeStruct_0001 texture, List<byte> listBytes) { }
+    protected virtual void WriteExtraHeader(TextureNativeStruct_0001 texture, BinaryWriter writer) { }
 
-    protected virtual void WriteMipDataSize(MipMapEntry mip, List<byte> listBytes) =>
-        listBytes.AddRange(BitConverter.GetBytes(mip.dataSize));
+    protected virtual void WriteMipDataSize(MipMapEntry mip, BinaryWriter writer) =>
+        writer.Write(mip.dataSize);
 }

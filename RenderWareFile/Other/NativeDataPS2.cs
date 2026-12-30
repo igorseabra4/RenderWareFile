@@ -88,15 +88,15 @@ public class VIFCode
         return VIFInstruct.ToString();
     }
 
-    public void GetBytes(ref List<byte> bytes)
+    public void Write(BinaryWriter writer)
     {
-        bytes.AddRange(BitConverter.GetBytes(Immediate).Reverse());
-        bytes.Add(Num);
+        writer.Write(Switch(Immediate));
+        writer.Write(Num);
 
         if (VIFInstruct == VIFInstruction.UNPACK)
-            bytes.Add((byte)((byte)VIFInstruction.UNPACK | (byte)UnpackDataType));
+            writer.Write((byte)((byte)VIFInstruction.UNPACK | (byte)UnpackDataType));
         else
-            bytes.Add((byte)VIFInstruct);
+            writer.Write((byte)VIFInstruct);
     }
 }
 
@@ -316,75 +316,79 @@ public class NativeDataPS2
         }
     }
 
-    public List<byte> GetBytes()
+    public void Write(BinaryWriter writer)
     {
-        List<byte> listData = new List<byte>();
-
-        listData.AddRange(BitConverter.GetBytes(Convert.ToInt32(NoPointers)));
-        listData.AddRange(BitConverter.GetBytes(DMATag.QWC));
-        listData.Add(DMATag.Mark);
-        listData.Add(DMATag.Id);
-        listData.AddRange(BitConverter.GetBytes(DMATag.Next));
-        DMATag.P.GetBytes(ref listData);
-        DMATag.P2.GetBytes(ref listData);
+        long lengthPosition = writer.BaseStream.Position;
+        writer.Write(0);
+        long dataStart = writer.BaseStream.Position;
+        writer.Write(Convert.ToInt32(NoPointers));
+        writer.Write(DMATag.QWC);
+        writer.Write(DMATag.Mark);
+        writer.Write(DMATag.Id);
+        writer.Write(DMATag.Next);
+        DMATag.P.Write(writer);
+        DMATag.P2.Write(writer);
 
         foreach (Batch b in Batches)
         {
             foreach (var cluster in b.Clusters)
             {
-                cluster.VIFCode1.GetBytes(ref listData);
-                cluster.VIFCode2.GetBytes(ref listData);
-                cluster.VIFCode3.GetBytes(ref listData);
-                cluster.VIFCode4.GetBytes(ref listData);
+                cluster.VIFCode1.Write(writer);
+                cluster.VIFCode2.Write(writer);
+                cluster.VIFCode3.Write(writer);
+                cluster.VIFCode4.Write(writer);
 
-                int startData = listData.Count;
+                long startData = writer.BaseStream.Position;
 
                 if (cluster is Cluster<Vertex3> clusterVert && cluster.VIFCode4.GetUnpackDataType() == DataType.V3_32)
                     foreach (Vertex3 vec in clusterVert.entryList)
                     {
-                        listData.AddRange(BitConverter.GetBytes(vec.X));
-                        listData.AddRange(BitConverter.GetBytes(vec.Y));
-                        listData.AddRange(BitConverter.GetBytes(vec.Z));
+                        writer.Write(vec.X);
+                        writer.Write(vec.Y);
+                        writer.Write(vec.Z);
                     }
                 else if (cluster is Cluster<Vertex2> clusterTex)
                     foreach (Vertex2 vec in clusterTex.entryList)
                     {
-                        listData.AddRange(BitConverter.GetBytes(vec.X));
-                        listData.AddRange(BitConverter.GetBytes(vec.Y));
+                        writer.Write(vec.X);
+                        writer.Write(vec.Y);
                     }
                 else if (cluster is Cluster<Vertex3> clusterNorm && cluster.VIFCode4.GetUnpackDataType() == DataType.V3_8)
                     foreach (Vertex3 vec in clusterNorm.entryList)
                     {
-                        listData.Add((byte)(vec.X * 128));
-                        listData.Add((byte)(vec.Y * 128));
-                        listData.Add((byte)(vec.Z * 128));
+                        writer.Write((byte)(vec.X * 128));
+                        writer.Write((byte)(vec.Y * 128));
+                        writer.Write((byte)(vec.Z * 128));
                     }
                 else if (cluster is Cluster<Color> clusterColor)
                     foreach (Color c in clusterColor.entryList)
                     {
-                        listData.Add(c.R);
-                        listData.Add(c.G);
-                        listData.Add(c.B);
-                        listData.Add(c.A);
+                        writer.Write(c.R);
+                        writer.Write(c.G);
+                        writer.Write(c.B);
+                        writer.Write(c.A);
                     }
                 else if (cluster is Cluster<Vertex4> ClusterVertFlag)
                     foreach (Vertex4 vec in ClusterVertFlag.entryList)
                     {
-                        listData.AddRange(BitConverter.GetBytes(vec.X));
-                        listData.AddRange(BitConverter.GetBytes(vec.Y));
-                        listData.AddRange(BitConverter.GetBytes(vec.Z));
-                        listData.AddRange(BitConverter.GetBytes(vec.W));
+                        writer.Write(vec.X);
+                        writer.Write(vec.Y);
+                        writer.Write(vec.Z);
+                        writer.Write(vec.W);
                     }
-                listData.AddRange(new byte[(16 - ((listData.Count-startData)%16)) % 16]);
+                int padding = (int)((16 - ((writer.BaseStream.Position - startData) % 16)) % 16);
+                writer.Write(new byte[padding]);
             }
-            b.EndCluster.VIFCode1.GetBytes(ref listData);
-            b.EndCluster.VIFCode2.GetBytes(ref listData);
-            b.EndCluster.VIFCode3.GetBytes(ref listData);
-            b.EndCluster.VIFCode4.GetBytes(ref listData);
+            b.EndCluster.VIFCode1.Write(writer);
+            b.EndCluster.VIFCode2.Write(writer);
+            b.EndCluster.VIFCode3.Write(writer);
+            b.EndCluster.VIFCode4.Write(writer);
         }
 
-        listData.AddRange(UnkBytes);
-        listData.InsertRange(0, BitConverter.GetBytes(listData.Count-4));
-        return listData;
+        writer.Write(UnkBytes);
+        long end = writer.BaseStream.Position;
+        writer.BaseStream.Position = lengthPosition;
+        writer.Write(checked((int)(end - dataStart - 4)));
+        writer.BaseStream.Position = end;
     }
 }

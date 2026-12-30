@@ -184,32 +184,32 @@ public class GeometryStruct_0001 : RWSection
         }
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Struct;
 
-        listBytes.AddRange(BitConverter.GetBytes((int)geometryFlags));
-        listBytes.AddRange(BitConverter.GetBytes(numTriangles));
-        listBytes.AddRange(BitConverter.GetBytes(numVertices));
-        listBytes.AddRange(BitConverter.GetBytes(numMorphTargets));
+        writer.Write((int)geometryFlags);
+        writer.Write(numTriangles);
+        writer.Write(numVertices);
+        writer.Write(numMorphTargets);
 
         if (fileVersion < (3,4))
         {
-            listBytes.AddRange(BitConverter.GetBytes(ambient));
-            listBytes.AddRange(BitConverter.GetBytes(specular));
-            listBytes.AddRange(BitConverter.GetBytes(diffuse));
+            writer.Write(ambient);
+            writer.Write(specular);
+            writer.Write(diffuse);
         }
 
         if ((geometryFlags & GeometryFlags.rpGEOMETRYNATIVE) != 0)
         {
-            listBytes.AddRange(BitConverter.GetBytes(sphereCenterX));
-            listBytes.AddRange(BitConverter.GetBytes(sphereCenterY));
-            listBytes.AddRange(BitConverter.GetBytes(sphereCenterZ));
-            listBytes.AddRange(BitConverter.GetBytes(sphereRadius));
-            listBytes.AddRange(BitConverter.GetBytes(hasVertices));
-            listBytes.AddRange(BitConverter.GetBytes(hasNormals));
+            writer.Write(sphereCenterX);
+            writer.Write(sphereCenterY);
+            writer.Write(sphereCenterZ);
+            writer.Write(sphereRadius);
+            writer.Write(hasVertices);
+            writer.Write(hasNormals);
             if (nativeExtraData != null)
-                listBytes.AddRange(nativeExtraData);
+                writer.Write(nativeExtraData);
         }
         else
         {
@@ -217,10 +217,10 @@ public class GeometryStruct_0001 : RWSection
             {
                 for (int i = 0; i < numVertices; i++)
                 {
-                    listBytes.Add(vertexColors[i].R);
-                    listBytes.Add(vertexColors[i].G);
-                    listBytes.Add(vertexColors[i].B);
-                    listBytes.Add(vertexColors[i].A);
+                    writer.Write((byte)(vertexColors[i].R));
+                    writer.Write((byte)(vertexColors[i].G));
+                    writer.Write((byte)(vertexColors[i].B));
+                    writer.Write((byte)(vertexColors[i].A));
                 }
             }
 
@@ -229,8 +229,8 @@ public class GeometryStruct_0001 : RWSection
             {
                 for (int i = 0; i < numVertices; i++)
                 {
-                    listBytes.AddRange(BitConverter.GetBytes(textCoords[i].X));
-                    listBytes.AddRange(BitConverter.GetBytes(textCoords[i].Y));
+                    writer.Write(textCoords[i].X);
+                    writer.Write(textCoords[i].Y);
                 }
             }
 
@@ -238,42 +238,42 @@ public class GeometryStruct_0001 : RWSection
             {
                 for (int i = 0; i < numVertices; i++)
                 {
-                    listBytes.AddRange(BitConverter.GetBytes(textCoords2[i].X));
-                    listBytes.AddRange(BitConverter.GetBytes(textCoords2[i].Y));
+                    writer.Write(textCoords2[i].X);
+                    writer.Write(textCoords2[i].Y);
                 }
             }
 
             for (int i = 2; i < numTexCoords; i++)
                 for (int j = 0; j < numVertices; j++)
                 {
-                    listBytes.AddRange(BitConverter.GetBytes(additionalTextCoords[i - 2][j].X));
-                    listBytes.AddRange(BitConverter.GetBytes(additionalTextCoords[i - 2][j].Y));
+                    writer.Write(additionalTextCoords[i - 2][j].X);
+                    writer.Write(additionalTextCoords[i - 2][j].Y);
                 }
 
             for (int i = 0; i < numTriangles; i++)
             {
-                listBytes.AddRange(BitConverter.GetBytes(triangles[i].vertex2));
-                listBytes.AddRange(BitConverter.GetBytes(triangles[i].vertex1));
-                listBytes.AddRange(BitConverter.GetBytes(triangles[i].materialIndex));
-                listBytes.AddRange(BitConverter.GetBytes(triangles[i].vertex3));
+                writer.Write(triangles[i].vertex2);
+                writer.Write(triangles[i].vertex1);
+                writer.Write(triangles[i].materialIndex);
+                writer.Write(triangles[i].vertex3);
             }
 
             for (int i = 0; i < numMorphTargets; i++)
             {
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].sphereCenter.X));
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].sphereCenter.Y));
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].sphereCenter.Z));
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].radius));
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].hasVertices));
-                listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].hasNormals));
+                writer.Write(morphTargets[i].sphereCenter.X);
+                writer.Write(morphTargets[i].sphereCenter.Y);
+                writer.Write(morphTargets[i].sphereCenter.Z);
+                writer.Write(morphTargets[i].radius);
+                writer.Write(morphTargets[i].hasVertices);
+                writer.Write(morphTargets[i].hasNormals);
 
                 if (morphTargets[i].hasVertices != 0)
                 {
                     for (int j = 0; j < numVertices; j++)
                     {
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].vertices[j].X));
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].vertices[j].Y));
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].vertices[j].Z));
+                        writer.Write(morphTargets[i].vertices[j].X);
+                        writer.Write(morphTargets[i].vertices[j].Y);
+                        writer.Write(morphTargets[i].vertices[j].Z);
                     }
                 }
 
@@ -281,9 +281,9 @@ public class GeometryStruct_0001 : RWSection
                 {
                     for (int j = 0; j < numVertices; j++)
                     {
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].normals[j].X));
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].normals[j].Y));
-                        listBytes.AddRange(BitConverter.GetBytes(morphTargets[i].normals[j].Z));
+                        writer.Write(morphTargets[i].normals[j].X);
+                        writer.Write(morphTargets[i].normals[j].Y);
+                        writer.Write(morphTargets[i].normals[j].Z);
                     }
                 }
             }

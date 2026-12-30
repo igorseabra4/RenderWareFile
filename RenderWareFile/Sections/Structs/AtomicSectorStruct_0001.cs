@@ -126,69 +126,69 @@ public class AtomicSectorStruct_0001 : RWSection
         binaryReader.BaseStream.Position = startSectionPosition + sectionSize;
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Struct;
 
-        listBytes.AddRange(BitConverter.GetBytes(matListWindowBase));
-        listBytes.AddRange(BitConverter.GetBytes(numTriangles));
-        listBytes.AddRange(BitConverter.GetBytes(numVertices));
-        listBytes.AddRange(BitConverter.GetBytes(boxMaximum.X));
-        listBytes.AddRange(BitConverter.GetBytes(boxMaximum.Y));
-        listBytes.AddRange(BitConverter.GetBytes(boxMaximum.Z));
-        listBytes.AddRange(BitConverter.GetBytes(boxMinimum.X));
-        listBytes.AddRange(BitConverter.GetBytes(boxMinimum.Y));
-        listBytes.AddRange(BitConverter.GetBytes(boxMinimum.Z));
-        listBytes.AddRange(BitConverter.GetBytes(collSectorPresent));
-        listBytes.AddRange(BitConverter.GetBytes(unused));
+        writer.Write(matListWindowBase);
+        writer.Write(numTriangles);
+        writer.Write(numVertices);
+        writer.Write(boxMaximum.X);
+        writer.Write(boxMaximum.Y);
+        writer.Write(boxMaximum.Z);
+        writer.Write(boxMinimum.X);
+        writer.Write(boxMinimum.Y);
+        writer.Write(boxMinimum.Z);
+        writer.Write(collSectorPresent);
+        writer.Write(unused);
 
         if (isNativeData)
             return;
 
         for (int i = 0; i < vertexArray.Length; i++)
         {
-            listBytes.AddRange(BitConverter.GetBytes(vertexArray[i].X));
-            listBytes.AddRange(BitConverter.GetBytes(vertexArray[i].Y));
-            listBytes.AddRange(BitConverter.GetBytes(vertexArray[i].Z));
+            writer.Write(vertexArray[i].X);
+            writer.Write(vertexArray[i].Y);
+            writer.Write(vertexArray[i].Z);
         }
 
         if (!(collisionLayout ?? ReadFileMethods.isCollision))
         {
             if (precedingColors != null)
-                listBytes.AddRange(precedingColors);
+                writer.Write(precedingColors);
             for (int i = 0; i < colorArray.Length; i++)
             {
-                listBytes.Add(colorArray[i].R);
-                listBytes.Add(colorArray[i].G);
-                listBytes.Add(colorArray[i].B);
-                listBytes.Add(colorArray[i].A);
+                writer.Write(colorArray[i].R);
+                writer.Write(colorArray[i].G);
+                writer.Write(colorArray[i].B);
+                writer.Write(colorArray[i].A);
             }
 
             for (int i = 0; i < uvArray.Length; i++)
             {
-                listBytes.AddRange(BitConverter.GetBytes(uvArray[i].X));
-                listBytes.AddRange(BitConverter.GetBytes(uvArray[i].Y));
+                writer.Write(uvArray[i].X);
+                writer.Write(uvArray[i].Y);
             }
         }
 
         if (precedingTriangles != null)
-            listBytes.AddRange(precedingTriangles);
+            writer.Write(precedingTriangles);
 
         if (shadowLayout ?? ReadFileMethods.isShadow)
             for (int i = 0; i < triangleArray.Length; i++)
             {
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex1));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex2));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex3));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].materialIndex));
+                writer.Write(triangleArray[i].vertex1);
+                writer.Write(triangleArray[i].vertex2);
+                writer.Write(triangleArray[i].vertex3);
+                writer.Write(triangleArray[i].materialIndex);
             }
         else
             for (int i = 0; i < triangleArray.Length; i++)
             {
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].materialIndex));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex1));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex2));
-                listBytes.AddRange(BitConverter.GetBytes(triangleArray[i].vertex3));
+                writer.Write(triangleArray[i].materialIndex);
+                writer.Write(triangleArray[i].vertex1);
+                writer.Write(triangleArray[i].vertex2);
+                writer.Write(triangleArray[i].vertex3);
             }
     }
 }

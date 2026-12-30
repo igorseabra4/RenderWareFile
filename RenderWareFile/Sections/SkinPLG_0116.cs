@@ -174,101 +174,102 @@ public class SkinPLG_0116 : RWSection
         }
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.SkinPLG;
 
         if (isNativeData)
         {
-            SetNativeListBytes(listBytes);
+            SetNativeListBytes(writer);
             return;
         }
 
-        listBytes.Add(numBones);
-        listBytes.Add(usedBones);
-        listBytes.Add(maxVertexWeights);
-        listBytes.Add(padding);
-        listBytes.AddRange(usedBoneIndices);
+        writer.Write(numBones);
+        writer.Write(usedBones);
+        writer.Write(maxVertexWeights);
+        writer.Write(padding);
+        writer.Write(usedBoneIndices);
 
         foreach (SkinVertex vertex in vertices)
         {
-            listBytes.Add(vertex.boneIndex0);
-            listBytes.Add(vertex.boneIndex1);
-            listBytes.Add(vertex.boneIndex2);
-            listBytes.Add(vertex.boneIndex3);
+            writer.Write(vertex.boneIndex0);
+            writer.Write(vertex.boneIndex1);
+            writer.Write(vertex.boneIndex2);
+            writer.Write(vertex.boneIndex3);
         }
 
         foreach (SkinVertex vertex in vertices)
         {
-            listBytes.AddRange(BitConverter.GetBytes(vertex.weight0));
-            listBytes.AddRange(BitConverter.GetBytes(vertex.weight1));
-            listBytes.AddRange(BitConverter.GetBytes(vertex.weight2));
-            listBytes.AddRange(BitConverter.GetBytes(vertex.weight3));
+            writer.Write(vertex.weight0);
+            writer.Write(vertex.weight1);
+            writer.Write(vertex.weight2);
+            writer.Write(vertex.weight3);
         }
 
         foreach (SkinBone bone in bones)
         {
             if (fileVersion < (3, 7) && maxVertexWeights == 0)
-                listBytes.AddRange(BitConverter.GetBytes(bone.unused));
-            WriteMatrix(bone.transform, listBytes);
+                writer.Write(bone.unused);
+            WriteMatrix(bone.transform, writer);
         }
 
-        SetSplitDataListBytes(listBytes);
+        SetSplitDataListBytes(writer);
     }
 
-    private void SetNativeListBytes(List<byte> listBytes)
+    private void SetNativeListBytes(BinaryWriter writer)
     {
-        listBytes.AddRange(BitConverter.GetBytes((int)Section.Struct));
-        int structSizeIndex = listBytes.Count;
-        listBytes.AddRange(BitConverter.GetBytes(0));
-        listBytes.AddRange(BitConverter.GetBytes(nativeRenderWareVersion.Write()));
-        int structDataStart = listBytes.Count;
+        writer.Write((int)Section.Struct);
+        long structSizeIndex = writer.BaseStream.Position;
+        writer.Write(0);
+        writer.Write(nativeRenderWareVersion.Write());
+        long structDataStart = writer.BaseStream.Position;
 
-        listBytes.AddRange(BitConverter.GetBytes((int)nativePlatform));
-        listBytes.Add(numBones);
-        listBytes.Add(usedBones);
-        listBytes.Add(maxVertexWeights);
-        listBytes.Add(padding);
-        listBytes.AddRange(usedBoneIndices);
-
-        foreach (SkinVertex vertex in vertices)
-            for (int influence = 0; influence < maxVertexWeights; influence++)
-                listBytes.Add(vertex.GetBoneIndex(influence));
+        writer.Write((int)nativePlatform);
+        writer.Write(numBones);
+        writer.Write(usedBones);
+        writer.Write(maxVertexWeights);
+        writer.Write(padding);
+        writer.Write(usedBoneIndices);
 
         foreach (SkinVertex vertex in vertices)
             for (int influence = 0; influence < maxVertexWeights; influence++)
-                listBytes.Add((byte)Math.Round(vertex.GetWeight(influence) * NativeWeightScale));
+                writer.Write(vertex.GetBoneIndex(influence));
+
+        foreach (SkinVertex vertex in vertices)
+            for (int influence = 0; influence < maxVertexWeights; influence++)
+                writer.Write((byte)Math.Round(vertex.GetWeight(influence) * NativeWeightScale));
 
         foreach (SkinBone bone in bones)
-            WriteGameCubeMatrix(bone.transform, listBytes);
+            WriteGameCubeMatrix(bone.transform, writer);
 
         if (usedBones != 0)
-            SetSplitDataListBytes(listBytes);
+            SetSplitDataListBytes(writer);
 
-        byte[] structSize = BitConverter.GetBytes(listBytes.Count - structDataStart);
-        for (int i = 0; i < structSize.Length; i++)
-            listBytes[structSizeIndex + i] = structSize[i];
+        long end = writer.BaseStream.Position;
+        writer.BaseStream.Position = structSizeIndex;
+        writer.Write(checked((int)(end - structDataStart)));
+        writer.BaseStream.Position = end;
     }
 
-    private void SetSplitDataListBytes(List<byte> listBytes)
+    private void SetSplitDataListBytes(BinaryWriter writer)
     {
-        listBytes.AddRange(BitConverter.GetBytes(boneLimit));
-        listBytes.AddRange(BitConverter.GetBytes(numGroups));
-        listBytes.AddRange(BitConverter.GetBytes(numRemaps));
+        writer.Write(boneLimit);
+        writer.Write(numGroups);
+        writer.Write(numRemaps);
 
         if (numGroups > 0)
         {
-            listBytes.AddRange(boneRemapIndices);
+            writer.Write(boneRemapIndices);
             foreach (SkinBoneGroup group in boneGroups)
             {
-                listBytes.Add(group.firstBone);
-                listBytes.Add(group.numBones);
+                writer.Write(group.firstBone);
+                writer.Write(group.numBones);
             }
 
             foreach (SkinBoneRemap remap in boneRemaps)
             {
-                listBytes.Add(remap.boneIndex);
-                listBytes.Add(remap.indices);
+                writer.Write(remap.boneIndex);
+                writer.Write(remap.indices);
             }
         }
     }
@@ -464,43 +465,43 @@ public class SkinPLG_0116 : RWSection
         M44 = Shared.Switch(binaryReader.ReadSingle())
     };
 
-    private static void WriteMatrix(Matrix4x4 matrix, List<byte> listBytes)
+    private static void WriteMatrix(Matrix4x4 matrix, BinaryWriter writer)
     {
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M11));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M12));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M13));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M14));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M21));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M22));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M23));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M24));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M31));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M32));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M33));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M34));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M41));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M42));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M43));
-        listBytes.AddRange(BitConverter.GetBytes(matrix.M44));
+        writer.Write(matrix.M11);
+        writer.Write(matrix.M12);
+        writer.Write(matrix.M13);
+        writer.Write(matrix.M14);
+        writer.Write(matrix.M21);
+        writer.Write(matrix.M22);
+        writer.Write(matrix.M23);
+        writer.Write(matrix.M24);
+        writer.Write(matrix.M31);
+        writer.Write(matrix.M32);
+        writer.Write(matrix.M33);
+        writer.Write(matrix.M34);
+        writer.Write(matrix.M41);
+        writer.Write(matrix.M42);
+        writer.Write(matrix.M43);
+        writer.Write(matrix.M44);
     }
 
-    private static void WriteGameCubeMatrix(Matrix4x4 matrix, List<byte> listBytes)
+    private static void WriteGameCubeMatrix(Matrix4x4 matrix, BinaryWriter writer)
     {
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M11)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M12)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M13)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M14)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M21)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M22)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M23)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M24)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M31)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M32)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M33)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M34)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M41)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M42)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M43)));
-        listBytes.AddRange(BitConverter.GetBytes(Shared.Switch(matrix.M44)));
+        writer.Write(Shared.Switch(matrix.M11));
+        writer.Write(Shared.Switch(matrix.M12));
+        writer.Write(Shared.Switch(matrix.M13));
+        writer.Write(Shared.Switch(matrix.M14));
+        writer.Write(Shared.Switch(matrix.M21));
+        writer.Write(Shared.Switch(matrix.M22));
+        writer.Write(Shared.Switch(matrix.M23));
+        writer.Write(Shared.Switch(matrix.M24));
+        writer.Write(Shared.Switch(matrix.M31));
+        writer.Write(Shared.Switch(matrix.M32));
+        writer.Write(Shared.Switch(matrix.M33));
+        writer.Write(Shared.Switch(matrix.M34));
+        writer.Write(Shared.Switch(matrix.M41));
+        writer.Write(Shared.Switch(matrix.M42));
+        writer.Write(Shared.Switch(matrix.M43));
+        writer.Write(Shared.Switch(matrix.M44));
     }
 }

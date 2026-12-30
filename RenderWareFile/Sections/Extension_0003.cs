@@ -64,12 +64,12 @@ public class Extension_0003 : RWSection
         this.extensionSectionList = extensionSectionList.ToArray();
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Extension;
         
         for (int i = 0; i < extensionSectionList.Length; i++)
-            listBytes.AddRange(extensionSectionList[i].GetBytes(fileVersion));
+            extensionSectionList[i].Write(writer, fileVersion);
     }
 
     public void Add(RWSection section)

@@ -276,52 +276,58 @@ public class NativeDataGC
         }
     }
 
-    public List<byte> GetBytes()
+    public void Write(BinaryWriter writer)
     {
-        List<byte> listData = new List<byte>();
+        int headerLength = checked(12 + 8 * attr.Length + 8 * displayList.Length);
+        writer.Write(headerLength);
+        long dataLengthPosition = writer.BaseStream.Position;
+        writer.Write(0);
+        long headerStart = writer.BaseStream.Position;
+        writer.Write(new byte[headerLength]);
+        long dataStart = writer.BaseStream.Position;
 
         foreach (TriangleDeclaration td in displayList)
         {
-            td.startOffset = listData.Count();
+            td.startOffset = checked((int)(writer.BaseStream.Position - dataStart));
             foreach (TriangleStrip tl in td.strips)
             {
-                listData.Add((byte)tl.primitive);
+                writer.Write((byte)tl.primitive);
                 tl.numIndices = (short)tl.indices.Count();
-                listData.AddRange(BitConverter.GetBytes(tl.numIndices).Reverse());
+                writer.Write(Switch(tl.numIndices));
 
                 for (int i = 0; i < tl.numIndices; i++)
                 {
                     if (tl.positionMatrixIndices != null)
-                        listData.Add(tl.positionMatrixIndices[i]);
+                        writer.Write(tl.positionMatrixIndices[i]);
 
                     for (int j = 0; j < tl.indices[i].Length; j++)
                     {
                         if (attr[j].indexType == rwGCNAttrType.INDEX8)
-                            listData.Add((byte)tl.indices[i][j]);
+                            writer.Write((byte)tl.indices[i][j]);
                         else if (attr[j].indexType == rwGCNAttrType.INDEX16)
-                            listData.AddRange(BitConverter.GetBytes((short)tl.indices[i][j]).Reverse());
+                            writer.Write(Switch((short)tl.indices[i][j]));
                     }
                 }
             }
 
-            while (listData.Count() % 0x20 != 0)
-                listData.Add(0);
+            while ((writer.BaseStream.Position - dataStart) % 0x20 != 0)
+                writer.Write((byte)0);
 
-            td.size = listData.Count() - td.startOffset;
+            td.size = checked((int)(writer.BaseStream.Position - dataStart)) - td.startOffset;
         }
 
         foreach (var d in attr)
         {
-            d.startOffset = listData.Count();
+            d.startOffset = checked((int)(writer.BaseStream.Position - dataStart));
             switch (d.attr)
             {
                 case rwGCNVertexAttribute.rwGCNVA_POS:
                 case rwGCNVertexAttribute.rwGCNVA_NRM:
                     foreach (var v in ((VertexAttribute<Vertex3>)d).entries)
                     {
-                        listData.AddRange(BitConverter.GetBytes(v.X).Reverse());
-                        listData.AddRange(BitConverter.GetBytes(v.Y).Reverse());
-                        listData.AddRange(BitConverter.GetBytes(v.Z).Reverse());
+                        writer.Write(Switch(v.X));
+                        writer.Write(Switch(v.Y));
+                        writer.Write(Switch(v.Z));
                     }
                     d.stride = 0xC;
                     break;
@@ -329,10 +335,10 @@ public class NativeDataGC
                 case rwGCNVertexAttribute.rwGCNVA_CLR1:
                     foreach (var c in ((VertexAttribute<Color>)d).entries)
                     {
-                        listData.Add(c.R);
-                        listData.Add(c.G);
-                        listData.Add(c.B);
-                        listData.Add(c.A);
+                        writer.Write(c.R);
+                        writer.Write(c.G);
+                        writer.Write(c.B);
+                        writer.Write(c.A);
                     }
                     d.stride = 0x4;
                     break;
@@ -340,46 +346,43 @@ public class NativeDataGC
                 case rwGCNVertexAttribute.rwGCNVA_TEX1:
                     foreach (var tc in ((VertexAttribute<Vertex2>)d).entries)
                     {
-                        listData.AddRange(BitConverter.GetBytes(tc.X).Reverse());
-                        listData.AddRange(BitConverter.GetBytes(tc.Y).Reverse());
+                        writer.Write(Switch(tc.X));
+                        writer.Write(Switch(tc.Y));
                     }
                     d.stride = 0x8;
                     break;
             }
 
-            while (listData.Count() % 0x20 != 0)
-                listData.Add(0);
+            while ((writer.BaseStream.Position - dataStart) % 0x20 != 0)
+                writer.Write((byte)0);
         }
 
-        int dataLenght = listData.Count();
-        int headerLenght = 12 + 8 * attr.Length + 8 * displayList.Length;
-
-        List<byte> list = new List<byte>();
-        list.AddRange(BitConverter.GetBytes(headerLenght));
-        list.AddRange(BitConverter.GetBytes(dataLenght));
-
-        list.AddRange(BitConverter.GetBytes(token).Reverse());
-        list.AddRange(BitConverter.GetBytes(serialNumber).Reverse());
-        list.AddRange(BitConverter.GetBytes(flags).Reverse());
-        list.AddRange(BitConverter.GetBytes(attr.Length).Reverse());
+        long end = writer.BaseStream.Position;
+        int dataLength = checked((int)(end - dataStart));
+        writer.BaseStream.Position = dataLengthPosition;
+        writer.Write(dataLength);
+        writer.BaseStream.Position = headerStart;
+        writer.Write(Switch(token));
+        writer.Write(Switch(serialNumber));
+        writer.Write(Switch(flags));
+        writer.Write(Switch(attr.Length));
 
         for (int i = 0; i < attr.Length; i++)
         {
-            list.AddRange(BitConverter.GetBytes(attr[i].startOffset).Reverse());
-            list.Add((byte)attr[i].attr);
-            list.Add(attr[i].stride);
-            list.Add((byte)attr[i].indexType);
-            list.Add(attr[i].pad);
+            writer.Write(Switch(attr[i].startOffset));
+            writer.Write((byte)attr[i].attr);
+            writer.Write(attr[i].stride);
+            writer.Write((byte)attr[i].indexType);
+            writer.Write(attr[i].pad);
         }
 
         for (int i = 0; i < displayList.Length; i++)
         {
-            list.AddRange(BitConverter.GetBytes(displayList[i].startOffset).Reverse());
-            list.AddRange(BitConverter.GetBytes(displayList[i].size).Reverse());
+            writer.Write(Switch(displayList[i].startOffset));
+            writer.Write(Switch(displayList[i].size));
         }
 
-        list.AddRange(listData);
-        return list;
+        writer.BaseStream.Position = end;
     }
 
     public List<Vertex3> GetLinearVertices()

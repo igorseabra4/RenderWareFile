@@ -50,12 +50,12 @@ public class Geometry_000F : RWSection
         binaryReader.BaseStream.Position = startSectionPosition + sectionSize;
     }
 
-    public override void SetListBytes(RWVersion fileVersion, ref List<byte> listBytes)
+    public override void WriteData(BinaryWriter writer, RWVersion fileVersion)
     {
         sectionIdentifier = Section.Geometry;
 
-        listBytes.AddRange(geometryStruct.GetBytes(fileVersion));
-        listBytes.AddRange(materialList.GetBytes(fileVersion));
-        listBytes.AddRange(geometryExtension.GetBytes(fileVersion));
+        geometryStruct.Write(writer, fileVersion);
+        materialList.Write(writer, fileVersion);
+        geometryExtension.Write(writer, fileVersion);
     }
 }

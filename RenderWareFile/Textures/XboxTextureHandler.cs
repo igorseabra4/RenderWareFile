@@ -46,16 +46,16 @@ internal class XboxTextureHandler : D3DTextureHandler
         return BiggestPowerOfTwoUnder(texture.totalMipMapDataSize - passedSize);
     }
 
-    protected override void WriteExtraHeader(TextureNativeStruct_0001 texture, List<byte> listBytes)
+    protected override void WriteExtraHeader(TextureNativeStruct_0001 texture, BinaryWriter writer)
     {
         texture.totalMipMapDataSize = 0;
         foreach (MipMapEntry mip in texture.mipMaps)
             texture.totalMipMapDataSize += mip.dataSize;
 
-        listBytes.AddRange(BitConverter.GetBytes(texture.totalMipMapDataSize));
+        writer.Write(texture.totalMipMapDataSize);
     }
 
-    protected override void WriteMipDataSize(MipMapEntry mip, List<byte> listBytes) { }
+    protected override void WriteMipDataSize(MipMapEntry mip, BinaryWriter writer) { }
 
     private static int BiggestPowerOfTwoUnder(int number) =>
         (int)Math.Pow(2, Math.Floor(Math.Log(number, 2)));
